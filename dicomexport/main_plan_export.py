@@ -6,7 +6,7 @@ from dicomexport.beam_model import BeamModel
 from dicomexport.import_plan import load_plan
 from dicomexport.export_plan import export_plan
 from dicomexport.export_mcpl import generate_mcpl_file
-from dicomexport.export_spotlist import export_spotlist
+from dicomexport.export_spotlist import export_spotlist, export_spotlist_dat
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +82,13 @@ def main(args=None) -> int:
             parsed_args.fout,
             field_list=[parsed_args.field_nr] if parsed_args.field_nr > 0 else None,
             col_count=parsed_args.spotlist_column_count,
+        )
+
+    elif parsed_args.export_fmt == 'dat':
+        export_spotlist_dat(
+            pln,
+            parsed_args.fout,
+            field_list=[parsed_args.field_nr] if parsed_args.field_nr > 0 else None,
         )
 
     else:

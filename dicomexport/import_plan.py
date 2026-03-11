@@ -14,10 +14,24 @@ def load_plan(path: Path, **kwargs) -> Plan:
     Load a treatment plan from a file (PLD, DICOM RT Ion Plan, RST) and return a Plan object.
     """
 
-    # if path is a directory, look for a RN*.dcm file
+    # if path is a directory, look for a RN*.dcm or RP*.dcm file
     if path.is_dir():
         plan_files = list(path.glob('RN*.dcm')) + \
+            list(path.glob('RP*.dcm')) + \
             list(path.glob('*.pld')) + list(path.glob('*.rst'))
+        # fallback: scan all .dcm files and check DICOM modality
+        if not plan_files:
+            try:
+                import pydicom
+                for dcm_path in path.glob('*.dcm'):
+                    try:
+                        ds = pydicom.dcmread(dcm_path, stop_before_pixels=True)
+                        if getattr(ds, 'Modality', '') == 'RTPLAN':
+                            plan_files.append(dcm_path)
+                    except Exception:
+                        continue
+            except ImportError:
+                pass
         if not plan_files:
             raise FileNotFoundError(
                 f"No plan files found in directory: {path}")

@@ -317,6 +317,59 @@ def _add_spotlist_export_columns(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def export_spotlist_dat(
+    plan: Plan,
+    output_path: str,
+    *,
+    field_list: list[int] | None = None,
+) -> None:
+    """
+    Export spot list in SHIELD-HIT12A .dat format.
+
+    Same data as 7-column spotlist, but with fixed-width column formatting
+    and a single *-prefixed header line.
+    """
+    df = _plan_to_spot_dataframe(plan)
+    df = _add_spotlist_export_columns(df)
+
+    if field_list is not None:
+        n_fields = len(plan.fields)
+        invalid_fields = [f for f in field_list if f < 1 or f > n_fields]
+        if invalid_fields:
+            raise IndexError(
+                f"field_list contains out-of-range field numbers: {invalid_fields}. "
+                f"Valid field numbers are between 1 and {n_fields} (inclusive)."
+            )
+        df = df[df["field"].isin(field_list)]
+
+    base = Path(output_path)
+    # force .dat suffix
+    if base.suffix.lower() != '.dat':
+        base = base.with_suffix('.dat')
+
+    for field_idx in sorted(df["field"].unique()):
+        dicom_field_number = plan.fields[field_idx - 1].number
+        out_path = base.with_name(f"{base.stem}_field{dicom_field_number:02d}{base.suffix}")
+        logger.info("Writing dat spotlist: %s", out_path)
+        _write_spotlist_dat(df[df["field"] == field_idx], out_path)
+
+
+def _write_spotlist_dat(df: pd.DataFrame, out_path: Path) -> None:
+    cols = SPOTLIST_EXPORT_COLS[7]  # E_GeV, dE_GeV, X_cm, Y_cm, FWHMx_cm, FWHMy_cm, Weight
+    header = "*ENERGY(GEV) SigmaT0(GEV) X(CM)   Y(CM)    FWHMx(cm) FWHMy(cm) WEIGHT\n"
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(header)
+        for _, row in df.iterrows():
+            line = (f"{row['E_GeV']:<13.6f}"
+                    f"{row['dE_GeV']:<14.8f}"
+                    f"{row['X_cm']:<8.2f}"
+                    f"{row['Y_cm']:<9.2f}"
+                    f"{row['FWHMx_cm']:<9.2f}"
+                    f"{row['FWHMy_cm']:<9.2f}"
+                    f"{row['Weight']:.4e}")
+            f.write(line + "\n")
+
+
 def _build_spotlist_header(
     col_count: int,
     version: str,

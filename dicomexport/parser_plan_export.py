@@ -30,9 +30,9 @@ def create_parser():
                         help="Number of columns in the spotlist export. Valid values: 5, 6, 7, 9, or 11 (default: 11).")
 
     parser.add_argument(
-        '--export-fmt', dest='export_fmt', choices=['topas', 'mcpl', 'racehorse', 'spotlist'], default='topas',
+        '--export-fmt', dest='export_fmt', choices=['topas', 'mcpl', 'racehorse', 'spotlist', 'dat'], default='topas',
         help=("Export format (default: topas). "
-              "Formats: topas (*.txt), mcpl (*.mcpl), racehorse (*.csv), spotlist (*.txt).")
+              "Formats: topas (*.txt), mcpl (*.mcpl), racehorse (*.csv), spotlist (*.txt), dat (*.dat for SHIELD-HIT12A).")
     )
 
     parser.add_argument('-v', '--verbosity', action='count', help="Increase verbosity", default=0)
